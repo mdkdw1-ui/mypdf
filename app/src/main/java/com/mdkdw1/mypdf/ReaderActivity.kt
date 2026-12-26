@@ -39,6 +39,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
 
     companion object {
         const val EXTRA_PATH = "pdf_path"
+        const val EXTRA_EBOOK = "ebook_mode"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +58,8 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         }
 
         prefs = ReadingPrefs(this)
+        // 파일 목록의 "이북 모드로 열기" 에서 넘어오면 가로 넘김(이북)으로 시작
+        isHorizontal = intent.getBooleanExtra(EXTRA_EBOOK, false)
 
         pdfView = findViewById(R.id.pdfView)
         toolbar = findViewById(R.id.toolbar)
@@ -96,6 +99,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
 
         btnEbook.setOnClickListener {
             isHorizontal = !isHorizontal
+            prefs.ebookMode = isHorizontal
             Toast.makeText(
                 this,
                 if (isHorizontal) "가로 넘김 (이북)" else "세로 스크롤",

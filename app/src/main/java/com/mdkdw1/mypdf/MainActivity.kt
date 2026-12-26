@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> { prefs.toggleFavorite(file.name); showList() }
-                    1 -> openReader(file)
+                    1 -> openReader(file, ebook = true)
                     2 -> confirmDelete(file)
                     3 -> showFileInfo(file)
                 }
@@ -195,13 +195,14 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) { null }
     }
 
-    private fun openReader(file: File) {
+    private fun openReader(file: File, ebook: Boolean = false) {
         if (!file.exists()) {
             Toast.makeText(this, "파일 없음: ${file.name}", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(this, ReaderActivity::class.java).apply {
             putExtra(ReaderActivity.EXTRA_PATH, file.absolutePath)
+            putExtra(ReaderActivity.EXTRA_EBOOK, ebook)
         }
         startActivity(intent)
     }
