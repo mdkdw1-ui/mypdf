@@ -56,4 +56,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     // ✅ AndroidX 기반 최신 포크 (Maven Central)
     implementation("com.github.mhiew:android-pdf-viewer:3.2.0-beta.3")
+    testImplementation("junit:junit:4.13.2")
 }

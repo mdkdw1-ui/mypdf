@@ -186,8 +186,10 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
 
     override fun loadComplete(nbPages: Int) {
         pageCount = nbPages
+        prefs.savePageCount(pdfFile.name, nbPages)
         runOnUiThread {
             seekBar.max = (nbPages - 1).coerceAtLeast(0)
+            tvPageInfo.text = ProgressFormat.pageInfo(currentPage.coerceIn(0, (nbPages - 1).coerceAtLeast(0)), nbPages)
         }
     }
 
@@ -195,7 +197,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         currentPage = page
         prefs.savePage(pdfFile.name, page)
         runOnUiThread {
-            tvPageInfo.text = "${page + 1} / $pageCount"
+            tvPageInfo.text = ProgressFormat.pageInfo(page, pageCount)
             seekBar.progress = page
         }
     }
@@ -210,9 +212,9 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
             .setMessage("1 ~ $pageCount 사이 숫자 입력")
             .setView(input)
             .setPositiveButton("이동") { _, _ ->
-                val n = input.text.toString().toIntOrNull()
-                if (n != null && n in 1..pageCount) {
-                    jump(n - 1)
+                val target = ProgressFormat.parsePageInput(input.text.toString(), pageCount)
+                if (target != null) {
+                    jump(target)
                 } else {
                     Toast.makeText(this, "1~$pageCount 사이 숫자", Toast.LENGTH_SHORT).show()
                 }

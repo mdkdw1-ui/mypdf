@@ -71,17 +71,7 @@ class MainActivity : AppCompatActivity() {
         listView.visibility = View.VISIBLE
         emptyText.visibility = View.GONE
 
-        val display = files.map { f ->
-            val fav = if (prefs.isFavorite(f.name)) "⭐" else "  "
-            val size = "%.1fMB".format(f.length() / 1024.0 / 1024.0)
-            "$fav ${f.name}\n      $size"
-        }
-
-        listView.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            display
-        )
+        listView.adapter = PdfRowAdapter(files)
         listView.setOnItemClickListener { _, _, pos, _ -> openReader(files[pos]) }
         listView.setOnItemLongClickListener { _, _, pos, _ ->
             showFileMenu(files[pos])
@@ -101,6 +91,31 @@ class MainActivity : AppCompatActivity() {
                         prefs.getLastOpened(it.name)
             }
             else -> files
+        }
+    }
+
+    /** v1.011: 파일 한 줄 — 즐겨찾기 별 · 파일명 · 크기/읽기 진행률/최근 본 시각. */
+    private inner class PdfRowAdapter(private val files: List<File>) :
+        ArrayAdapter<File>(this, 0, files) {
+        private val inflater = android.view.LayoutInflater.from(this@MainActivity)
+        private val now = System.currentTimeMillis()
+
+        override fun getCount(): Int = files.size
+        override fun getItem(position: Int): File = files[position]
+
+        override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+            val v = convertView ?: inflater.inflate(R.layout.item_pdf, parent, false)
+            val f = files[position]
+            val fav = prefs.isFavorite(f.name)
+            v.findViewById<TextView>(R.id.itemFav).apply {
+                text = if (fav) "★" else "☆"
+                setTextColor(if (fav) 0xFFE0A100.toInt() else 0xFFBBBBBB.toInt())
+            }
+            v.findViewById<TextView>(R.id.itemTitle).text = f.name
+            v.findViewById<TextView>(R.id.itemSub).text = ProgressFormat.listSubtitle(
+                f.length(), prefs.getPage(f.name), prefs.getPageCount(f.name), now, prefs.getLastOpened(f.name)
+            )
+            return v
         }
     }
 
@@ -137,13 +152,14 @@ class MainActivity : AppCompatActivity() {
         val last = prefs.getLastOpened(file.name)
         val dateStr = if (last > 0) java.util.Date(last).toString() else "기록 없음"
         val page = prefs.getPage(file.name)
+        val totalPages = prefs.getPageCount(file.name)
         android.app.AlertDialog.Builder(this)
             .setTitle("파일 정보")
             .setMessage(
                 "이름: ${file.name}\n" +
-                "크기: ${"%.2f".format(file.length() / 1024.0 / 1024.0)} MB\n" +
+                "크기: ${ProgressFormat.sizeText(file.length())}\n" +
                 "경로: ${file.absolutePath}\n" +
-                "마지막 페이지: ${page + 1}\n" +
+                "마지막 페이지: " + (if (totalPages > 0) "${page + 1} / $totalPages · ${ProgressFormat.percent(page, totalPages)}%" else "${page + 1}") + "\n" +
                 "마지막 열람: $dateStr"
             )
             .setPositiveButton("확인", null)

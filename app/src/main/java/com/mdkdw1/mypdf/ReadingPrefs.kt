@@ -12,6 +12,13 @@ class ReadingPrefs(context: Context) {
 
     fun getPage(fileName: String): Int = prefs.getInt("page_$fileName", 0)
 
+    // ── v1.011: 파일별 전체 페이지 수(목록의 읽기 진행률 표시용) ──
+    fun savePageCount(fileName: String, count: Int) {
+        prefs.edit().putInt("pages_$fileName", count).apply()
+    }
+
+    fun getPageCount(fileName: String): Int = prefs.getInt("pages_$fileName", 0)
+
     // ── 최근 본 시각 ──
     fun saveLastOpened(fileName: String) {
         prefs.edit().putLong("last_$fileName", System.currentTimeMillis()).apply()
