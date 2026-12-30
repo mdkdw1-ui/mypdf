@@ -47,10 +47,18 @@ object ProgressFormat {
     }
 
     /**
-     * 파일 목록 한 줄 요약: "1.2 MB · 12/340쪽 (3%) · 2일 전".
+     * 파일 목록 한 줄 요약: "1.2 MB · 12/340쪽 (3%) · 최근 2일 전 · 🔖 2".
      * 아직 안 열어 본 파일은 크기와 "아직 안 봄"만 보여 준다.
+     * 책갈피가 있으면(markCount > 0) 끝에 "🔖 N"을 붙인다.
      */
-    fun listSubtitle(sizeBytes: Long, lastPageZeroBased: Int, pageCount: Int, nowMs: Long, lastOpenedMs: Long): String {
+    fun listSubtitle(
+        sizeBytes: Long,
+        lastPageZeroBased: Int,
+        pageCount: Int,
+        nowMs: Long,
+        lastOpenedMs: Long,
+        markCount: Int = 0
+    ): String {
         val parts = mutableListOf<String>()
         parts.add(sizeText(sizeBytes))
         if (pageCount > 0) {
@@ -59,7 +67,26 @@ object ProgressFormat {
         }
         val seen = relativeSeen(nowMs, lastOpenedMs)
         parts.add(if (seen.isEmpty()) "아직 안 봄" else "최근 $seen")
+        if (markCount > 0) parts.add("🔖 $markCount")
         return parts.joinToString(" · ")
+    }
+
+    /**
+     * v1.012: 같은 이름의 PDF를 다시 넣을 때 덮어쓰지 않고 "이름 (2).pdf" 처럼 비어 있는 이름을 고른다.
+     * existing 은 이미 저장된 파일 이름 목록(대소문자 구분 없이 비교).
+     */
+    fun uniqueFileName(name: String, existing: Collection<String>): String {
+        val taken = existing.map { it.lowercase() }.toSet()
+        if (name.lowercase() !in taken) return name
+        val dot = name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        var n = 2
+        while (true) {
+            val candidate = "$base ($n)$ext"
+            if (candidate.lowercase() !in taken) return candidate
+            n++
+        }
     }
 
     /** 페이지 이동 다이얼로그 검증: 1~pageCount 사이면 0-기반 인덱스, 아니면 null. */

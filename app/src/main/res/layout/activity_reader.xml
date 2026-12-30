@@ -109,10 +109,19 @@
                 android:text="◀ 이전" />
 
             <Button
+                android:id="@+id/btnMark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:minWidth="48dp"
+                android:text="🔖"
+                android:contentDescription="현재 페이지 책갈피 저장/해제" />
+
+            <Button
                 android:id="@+id/btnNext"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="12dp"
                 android:text="다음 ▶" />
 
         </LinearLayout>

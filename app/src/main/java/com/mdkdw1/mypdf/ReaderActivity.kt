@@ -29,6 +29,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
     private lateinit var btnClose: Button
     private lateinit var btnPrev: Button
     private lateinit var btnNext: Button
+    private lateinit var btnMark: Button
 
     private lateinit var prefs: ReadingPrefs
     private lateinit var pdfFile: File
@@ -40,6 +41,9 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
     companion object {
         const val EXTRA_PATH = "pdf_path"
         const val EXTRA_EBOOK = "ebook_mode"
+
+        /** v1.012: 목록에서 책갈피를 눌러 열 때 그 페이지(1-기반)에서 시작. */
+        const val EXTRA_START_PAGE = "start_page"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +78,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         btnClose = findViewById(R.id.btnClose)
         btnPrev = findViewById(R.id.btnPrev)
         btnNext = findViewById(R.id.btnNext)
+        btnMark = findViewById(R.id.btnMark)
 
         if (prefs.keepScreenOn) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -83,6 +88,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
 
         btnPrev.setOnClickListener { jump(currentPage - 1) }
         btnNext.setOnClickListener { jump(currentPage + 1) }
+        btnMark.setOnClickListener { toggleBookmark() }
 
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
@@ -108,13 +114,30 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
             loadPdf()
         }
 
-        // 목차: mhiew 라이브러리 API 다름 → 안내만
+        // v1.012: ☰ 는 책갈피 목록(이 라이브러리는 목차 미지원) — 책갈피로 이동·삭제, 페이지 번호 이동
         btnToc.setOnClickListener {
-            Toast.makeText(
-                this,
-                "이 라이브러리 버전은 목차를 지원하지 않습니다.\n슬라이더를 사용하세요.",
-                Toast.LENGTH_LONG
-            ).show()
+            val raw = prefs.getBookmarks(pdfFile.name)
+            val pages = Bookmarks.parse(raw)
+            val labels = pages.map { Bookmarks.itemLabel(it, pageCount) } + "⌕ 페이지 번호로 이동…"
+            val builder = AlertDialog.Builder(this)
+                .setTitle("🔖 책갈피")
+                .setItems(labels.toTypedArray()) { _, which ->
+                    if (which < pages.size) {
+                        jump(pages[which] - 1)
+                    } else {
+                        showSearchDialog()
+                    }
+                }
+            if (pages.isNotEmpty()) {
+                builder.setNeutralButton("책갈피 모두 지우기") { _, _ ->
+                    prefs.setBookmarks(pdfFile.name, "")
+                    updateMarkButton()
+                    Toast.makeText(this, "책갈피를 모두 지웠습니다", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                builder.setMessage("아직 책갈피가 없습니다.\n아래 🔖 버튼을 누르면 지금 보고 있는 페이지를 저장합니다.")
+            }
+            builder.setNegativeButton("닫기", null).show()
         }
 
         btnSearch.setOnClickListener { showSearchDialog() }
@@ -139,6 +162,28 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         btnFav.text = if (prefs.isFavorite(pdfFile.name)) "★" else "☆"
     }
 
+    /** v1.012: 지금 페이지가 책갈피에 있으면 진하게, 없으면 흐리게. */
+    private fun updateMarkButton() {
+        val marked = Bookmarks.contains(prefs.getBookmarks(pdfFile.name), currentPage + 1)
+        btnMark.alpha = if (marked) 1f else 0.4f
+    }
+
+    private fun toggleBookmark() {
+        if (pageCount <= 0) {
+            Toast.makeText(this, "페이지를 불러오는 중입니다", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val page = currentPage + 1
+        val (newRaw, added) = Bookmarks.toggle(prefs.getBookmarks(pdfFile.name), page)
+        prefs.setBookmarks(pdfFile.name, newRaw)
+        updateMarkButton()
+        Toast.makeText(
+            this,
+            if (added) "책갈피 저장 · ${page}쪽" else "책갈피 해제 · ${page}쪽",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun toggleToolbar() {
         toolbarVisible = !toolbarVisible
         val v = if (toolbarVisible) View.VISIBLE else View.GONE
@@ -147,7 +192,10 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
     }
 
     private fun loadPdf() {
-        val savedPage = prefs.getPage(pdfFile.name)
+        // v1.012: 목록에서 책갈피를 눌러 왔으면 그 페이지부터, 아니면 마지막으로 보던 페이지부터
+        val startPage = intent.getIntExtra(EXTRA_START_PAGE, -1)
+        val savedPage = if (startPage >= 1) startPage - 1 else prefs.getPage(pdfFile.name)
+        intent.removeExtra(EXTRA_START_PAGE)
         prefs.saveLastOpened(pdfFile.name)
 
         pdfView.fromFile(pdfFile)
@@ -190,6 +238,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         runOnUiThread {
             seekBar.max = (nbPages - 1).coerceAtLeast(0)
             tvPageInfo.text = ProgressFormat.pageInfo(currentPage.coerceIn(0, (nbPages - 1).coerceAtLeast(0)), nbPages)
+            updateMarkButton()
         }
     }
 
@@ -199,6 +248,7 @@ class ReaderActivity : AppCompatActivity(), OnPageChangeListener, OnLoadComplete
         runOnUiThread {
             tvPageInfo.text = ProgressFormat.pageInfo(page, pageCount)
             seekBar.progress = page
+            updateMarkButton()
         }
     }
 

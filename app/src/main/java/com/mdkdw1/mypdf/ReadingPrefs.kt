@@ -40,7 +40,30 @@ class ReadingPrefs(context: Context) {
             .keys.map { it.removePrefix("fav_") }.toSet()
     }
 
+    // ── v1.012: 파일별 책갈피(1-기반 페이지 번호, "3,7,12") ──
+    fun getBookmarks(fileName: String): String = prefs.getString("marks_$fileName", "") ?: ""
+
+    fun setBookmarks(fileName: String, raw: String) {
+        prefs.edit().putString("marks_$fileName", raw).apply()
+    }
+
+    /** 파일을 지우면 그 파일의 페이지·책갈피·즐겨찾기 기록도 함께 지운다. */
+    fun clearFile(fileName: String) {
+        prefs.edit().apply {
+            remove("page_$fileName")
+            remove("pages_$fileName")
+            remove("last_$fileName")
+            remove("fav_$fileName")
+            remove("marks_$fileName")
+        }.apply()
+    }
+
     // ── 전역 설정 ──
+    /** 파일 목록 정렬 방식(0=최근 본, 1=이름, 2=즐겨찾기). 앱을 다시 열어도 유지. */
+    var sortMode: Int
+        get() = prefs.getInt("sort_mode", 0).let { if (it in 0..2) it else 0 }
+        set(v) = prefs.edit().putInt("sort_mode", v).apply()
+
     var darkMode: Boolean
         get() = prefs.getBoolean("dark_mode", false)
         set(v) = prefs.edit().putBoolean("dark_mode", v).apply()

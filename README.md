@@ -10,7 +10,8 @@
   볼륨 키로 이전/다음 페이지, 화면 켜짐 유지(설정 저장)
 - **이어보기**: 파일별 마지막 페이지 자동 저장·복원, 뷰어 하단에 `3 / 120 · 3%` 표시
 - **페이지 이동**: 🔍 버튼에 1~전체 페이지 번호 입력
-- **파일 관리**: 길게 눌러 즐겨찾기·이북 모드로 열기·삭제·파일 정보(크기·진행률·마지막 열람)
+- **책갈피(v1.012)**: 뷰어 아래 🔖 버튼으로 현재 페이지 저장/해제(저장된 페이지는 진하게), ☰ 버튼으로 책갈피 목록에서 바로 이동·모두 지우기, 파일 목록에 `🔖 2` 표시·길게 눌러 책갈피 페이지로 바로 열기
+- **파일 관리**: 길게 눌러 책갈피·즐겨찾기·이북 모드로 열기·삭제·파일 정보(크기·진행률·책갈피·마지막 열람). 정렬 선택은 앱을 다시 열어도 유지되고, 같은 이름의 PDF를 다시 넣으면 `이름 (2).pdf`로 저장하며, 삭제하면 그 파일의 읽기 기록·책갈피도 함께 정리
 - **외부에서 열기**: 다른 앱·파일 관리자에서 PDF를 보내면(`VIEW` 인텐트) 바로 열기
 
 ## 구조
@@ -18,9 +19,10 @@
 - `FilePickerActivity` — 기기 저장소에서 PDF 고르기(모든 파일 액세스 권한)
 - `ReaderActivity` — PDFView 렌더링·툴바·슬라이더
 - `ReadingPrefs` — 페이지·페이지 수·즐겨찾기·열람 시각 저장
-- `ProgressFormat` — 진행률·크기·경과 시간 표시 문자열(순수 Kotlin)
+- `ProgressFormat` — 진행률·크기·경과 시간 표시 문자열, 중복 파일 이름(순수 Kotlin)
+- `Bookmarks` — 책갈피 저장 문자열 파싱·토글·요약(순수 Kotlin)
 
 ## 빌드
 - `.github/workflows/build.yml`: push하면 `bump_version.py`가 `version.properties`를 올리고(0.001)
   `./gradlew assembleRelease`로 서명 APK를 만들어 아티팩트로 올립니다.
-- 단위 테스트: `./gradlew testDebugUnitTest` (`ProgressFormatTest`)
+- 단위 테스트: `./gradlew testDebugUnitTest` (`ProgressFormatTest`·`BookmarksTest`, 14건)

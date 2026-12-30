@@ -64,6 +64,25 @@ class ProgressFormatTest {
     }
 
     @Test
+    fun listSubtitleAppendsBookmarkCountWhenPresent() {
+        val now = 1_700_000_000_000L
+        assertEquals("2.0 MB · 3/10쪽 (30%) · 최근 1일 전 · 🔖 2",
+            ProgressFormat.listSubtitle(2_097_152L, 2, 10, now, now - 86_400_000L, markCount = 2))
+        // 책갈피가 없으면 기존 문구 그대로
+        assertEquals("2.0 MB · 3/10쪽 (30%) · 최근 1일 전",
+            ProgressFormat.listSubtitle(2_097_152L, 2, 10, now, now - 86_400_000L, markCount = 0))
+    }
+
+    @Test
+    fun uniqueFileNameAvoidsOverwrite() {
+        assertEquals("book.pdf", ProgressFormat.uniqueFileName("book.pdf", listOf("other.pdf")))
+        assertEquals("book (2).pdf", ProgressFormat.uniqueFileName("book.pdf", listOf("book.pdf")))
+        assertEquals("book (3).pdf", ProgressFormat.uniqueFileName("book.pdf", listOf("BOOK.pdf", "book (2).pdf")))
+        assertEquals("notes (2)", ProgressFormat.uniqueFileName("notes", listOf("notes")))
+        assertEquals("a.b (2).pdf", ProgressFormat.uniqueFileName("a.b.pdf", listOf("a.b.pdf")))
+    }
+
+    @Test
     fun parsePageInputValidatesRange() {
         assertEquals(0, ProgressFormat.parsePageInput("1", 10))
         assertEquals(9, ProgressFormat.parsePageInput(" 10 ", 10))
